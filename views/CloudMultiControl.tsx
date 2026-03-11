@@ -349,10 +349,10 @@ const CloudMultiControl: React.FC = () => {
                             <div className="h-full bg-[#7A0C0C] shadow-[0_0_15px_#7A0C0C] transition-all duration-300" style={{ width: `${deploymentProgress}%` }}></div>
                          </div>
                          <div className="p-4 bg-gray-900 rounded-2xl font-mono text-[9px] text-green-500 text-left overflow-hidden h-20">
-                            <p>> [SYSTEM] establishing TLS 1.3 tunnel to {newVm.ip}...</p>
-                            <p>> [AUTH] certificate verification: SUCCESS</p>
-                            <p>> [AGENT] extracting bwp-agent-v2.6.2.bin...</p>
-                            <p>> [AGENT] launching systemd service...</p>
+                            <p>&gt; [SYSTEM] establishing TLS 1.3 tunnel to {newVm.ip}...</p>
+                            <p>&gt; [AUTH] certificate verification: SUCCESS</p>
+                            <p>&gt; [AGENT] extracting bwp-agent-v2.6.2.bin...</p>
+                            <p>&gt; [AGENT] launching systemd service...</p>
                          </div>
                       </div>
                    </div>

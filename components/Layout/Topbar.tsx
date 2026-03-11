@@ -7,14 +7,20 @@ import {
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { COLORS } from '../../constants';
+import { authService } from '../../services/authService';
 
 const Topbar: React.FC = () => {
   const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [user, setUser] = useState<any>(null);
   
   const notificationRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setUser(authService.getCurrentUser());
+  }, []);
 
   // Cerrar menús al hacer click afuera
   useEffect(() => {
@@ -29,6 +35,14 @@ const Topbar: React.FC = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleLogout = () => {
+    authService.logout();
+  };
+
+  const getInitials = (name: string) => {
+    return name ? name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) : '??';
+  };
 
   const mockAlerts = [
     { id: 1, title: 'Infiltración Bloqueada', time: '2m ago', type: 'critical', desc: 'Fuerza bruta detectada en SRV-PROD.' },
@@ -125,11 +139,15 @@ const Topbar: React.FC = () => {
             className="flex items-center gap-3 cursor-pointer group px-3 py-1.5 rounded-xl hover:bg-gray-50 transition-all select-none"
           >
             <div className="flex flex-col text-right">
-              <span className="text-xs font-black text-gray-900 tracking-tight leading-none mb-0.5">C5-Admin</span>
-              <span className="text-[8px] text-gray-400 font-bold uppercase tracking-widest">Level 5</span>
+              <span className="text-xs font-black text-gray-900 tracking-tight leading-none mb-0.5 truncate max-w-[100px]">{user?.name || 'Administrator'}</span>
+              <span className="text-[8px] text-gray-400 font-bold uppercase tracking-widest">{user?.user_type === 'company' ? 'Enterprise' : 'Personal'}</span>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-[#1A1A1A] border border-gray-100 flex items-center justify-center font-black text-[#7A0C0C] text-xs shadow-md group-hover:scale-105 transition-transform">
-              AD
+            <div className="w-9 h-9 rounded-xl bg-[#1A1A1A] border border-gray-100 flex items-center justify-center font-black text-[#7A0C0C] text-xs shadow-md group-hover:scale-105 transition-transform overflow-hidden">
+              {user?.profile_image ? (
+                <img src={user.profile_image} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                getInitials(user?.name || 'User')
+              )}
             </div>
             <ChevronDown size={12} className={`text-gray-300 transition-transform duration-300 ${showProfileMenu ? 'rotate-180 text-[#7A0C0C]' : ''}`} />
           </div>
@@ -138,11 +156,15 @@ const Topbar: React.FC = () => {
           {showProfileMenu && (
             <div className="absolute right-0 mt-3 w-64 bg-white rounded-[2rem] shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 origin-top-right">
                <div className="p-6 border-b border-gray-50 flex flex-col items-center text-center">
-                  <div className="w-16 h-16 rounded-[1.5rem] bg-[#7A0C0C] text-white flex items-center justify-center font-black text-xl mb-3 shadow-xl shadow-[#7A0C0C]/20">
-                     AD
+                  <div className="w-16 h-16 rounded-[1.5rem] bg-[#7A0C0C] text-white flex items-center justify-center font-black text-xl mb-3 shadow-xl shadow-[#7A0C0C]/20 overflow-hidden">
+                    {user?.profile_image ? (
+                      <img src={user.profile_image} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      getInitials(user?.name || 'User')
+                    )}
                   </div>
-                  <h4 className="text-sm font-black text-gray-900">Administrator</h4>
-                  <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">admin@bwp-protection.com</p>
+                  <h4 className="text-sm font-black text-gray-900">{user?.name || 'Administrator'}</h4>
+                  <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{user?.email}</p>
                </div>
 
                <div className="p-3 space-y-1">
@@ -163,7 +185,7 @@ const Topbar: React.FC = () => {
                   />
                   <div className="h-px bg-gray-50 my-2 mx-3"></div>
                   <button 
-                    onClick={() => { if(confirm('¿Desea cerrar la sesión del SOC?')) navigate('/login'); }}
+                    onClick={handleLogout}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-all font-black text-[9px] uppercase tracking-widest"
                   >
                     <LogOut size={14} /> Cerrar Sesión

@@ -8,25 +8,40 @@ import {
   Layers, Lock, CheckCircle2,
   X, Play, Code2, 
   Move, AlertCircle, Save, Download,
-  MoreVertical, Command, ArrowRightLeft
+  MoreVertical, Command, ArrowRightLeft, Trash2
 } from 'lucide-react';
-import { MOCK_DEVICES, MOCK_INCIDENTS } from '../constants';
+import { authService } from '../services/authService';
 import { Device, DeviceStatus } from '../types';
 
 const PCDevices: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPC, setSelectedPC] = useState<Device | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [groups, setGroups] = useState(['Administración', 'IT', 'Ventas', 'Recursos Humanos']);
+  const [groups, setGroups] = useState(['Administración', 'IT INFRASTRUCTURE', 'Ventas', 'Recursos Humanos', 'SEGURIDAD FÍSICA', 'DATACENTER CORE']);
   const [localDevices, setLocalDevices] = useState<Device[]>([]);
   const [consoleOutput, setConsoleOutput] = useState<string[]>([]);
   const [scriptType, setScriptType] = useState<'python' | 'shell' | 'cmd'>('python');
   const [scriptInput, setScriptInput] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
   // Sincronización inicial
   useEffect(() => {
-    setLocalDevices(MOCK_DEVICES.filter(d => d.type === 'PC'));
+    fetchDevices();
   }, []);
+
+  const fetchDevices = async () => {
+    setIsLoading(true);
+    try {
+      const data = await authService.getDevices();
+      if (Array.isArray(data)) {
+        setLocalDevices(data);
+      }
+    } catch (err) {
+      console.error('Error fetching devices:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filteredPCs = useMemo(() => 
     localDevices.filter(pc => 
@@ -36,7 +51,20 @@ const PCDevices: React.FC = () => {
 
   const handleSync = () => {
     setIsSyncing(true);
+    fetchDevices();
     setTimeout(() => setIsSyncing(false), 2000);
+  };
+
+  const deleteDevice = async (id: number) => {
+    if (confirm('¿Estás seguro de que deseas eliminar este dispositivo? Esta acción no se puede deshacer.')) {
+      try {
+        await authService.deleteDevice(id);
+        setLocalDevices(prev => prev.filter(d => d.id !== id));
+        if (selectedPC?.id === id) setSelectedPC(null);
+      } catch (err) {
+        console.error('Error deleting device:', err);
+      }
+    }
   };
 
   const moveDevice = (deviceId: string, newDept: string) => {
@@ -138,6 +166,7 @@ const PCDevices: React.FC = () => {
                     onDetails={() => setSelectedPC(pc)} 
                     groups={groups}
                     onMove={(g) => moveDevice(pc.id, g)}
+                    onDelete={deleteDevice}
                   />
                 ))}
               </div>
@@ -310,7 +339,7 @@ const PCDevices: React.FC = () => {
 
 // Componente: Tarjeta Profesional de Endpoint
 // Added React.FC type to handle JSX key attribute correctly
-const PCCard: React.FC<{ pc: Device, onDetails: any, groups: string[], onMove: (g: string) => void }> = ({ pc, onDetails, groups, onMove }) => {
+const PCCard: React.FC<{ pc: Device, onDetails: any, groups: string[], onMove: (g: string) => void, onDelete: (id: number) => void }> = ({ pc, onDetails, groups, onMove, onDelete }) => {
   return (
     <div className={`bg-white rounded-[3.5rem] p-10 border-2 transition-all duration-500 relative overflow-hidden group hover:shadow-2xl hover:-translate-y-3 cursor-pointer ${pc.status === DeviceStatus.CRITICAL ? 'border-[#7A0C0C] shadow-xl shadow-[#7A0C0C]/10' : 'border-transparent shadow-sm hover:border-gray-200'}`}>
       
@@ -327,10 +356,19 @@ const PCCard: React.FC<{ pc: Device, onDetails: any, groups: string[], onMove: (
             <Monitor size={36} />
          </div>
          <div className="flex flex-col items-end gap-3">
-            <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm ${
-              pc.status === DeviceStatus.ONLINE ? 'bg-green-50 text-green-600' : 
-              pc.status === DeviceStatus.CRITICAL ? 'bg-red-50 text-red-600 animate-pulse' : 'bg-orange-50 text-orange-600'
-            }`}>{pc.status}</span>
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={(e) => { e.stopPropagation(); onDelete(pc.id); }}
+                className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-all"
+                title="Eliminar Dispositivo"
+              >
+                <Trash2 size={14} />
+              </button>
+              <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm ${
+                pc.status === DeviceStatus.ONLINE ? 'bg-green-50 text-green-600' : 
+                pc.status === DeviceStatus.CRITICAL ? 'bg-red-50 text-red-600 animate-pulse' : 'bg-orange-50 text-orange-600'
+              }`}>{pc.status}</span>
+            </div>
             <div className="flex items-center gap-1 bg-gray-50 px-3 py-1 rounded-lg border border-gray-100">
                <span className="text-[10px] font-mono font-bold text-gray-400">{pc.ip}</span>
             </div>

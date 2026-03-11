@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   ShieldCheck, AlertTriangle, ShieldAlert, 
   Zap, Globe, Cpu, ArrowUpRight, Download, 
@@ -16,12 +16,35 @@ import {
   PieChart, Pie, Legend, AreaChart, Area, ComposedChart, Line,
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
 } from 'recharts';
-import { COLORS, MOCK_INCIDENTS, MOCK_DEVICES } from '../constants';
-import { DeviceStatus, Severity } from '../types';
+import { COLORS, MOCK_DEVICES } from '../constants';
+import { DeviceStatus, Severity, Incident } from '../types';
+import { authService } from '../services/authService';
 
 const Overview: React.FC = () => {
   const [showRiskAudit, setShowRiskAudit] = useState(false);
   const [showFullForensics, setShowFullForensics] = useState(false);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [devices, setDevices] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const [incData, devData] = await Promise.all([
+          authService.getIncidents(),
+          authService.getDevices()
+        ]);
+        if (Array.isArray(incData)) setIncidents(incData);
+        if (Array.isArray(devData)) setDevices(devData);
+      } catch (err) {
+        console.error('Error fetching overview data:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
   // Lógica: Radar de Inteligencia de Amenazas (Nuevo Vector Pro)
   const tacticalRadarData = [
@@ -42,10 +65,10 @@ const Overview: React.FC = () => {
 
   // Lógica: Equipos con más CVEs pendientes de actualización
   const cveUpdateQueue = useMemo(() => {
-    return [...MOCK_DEVICES]
-      .filter(d => d.vulnerabilities.length > 0)
+    return [...devices]
+      .filter(d => d.vulnerabilities && d.vulnerabilities.length > 0)
       .sort((a, b) => b.vulnerabilities.length - a.vulnerabilities.length);
-  }, []);
+  }, [devices]);
 
   return (
     <div className="space-y-10 animate-in fade-in duration-700 pb-24">
@@ -105,9 +128,9 @@ const Overview: React.FC = () => {
         </button>
 
         <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-8">
-           <StatCard label="Endpoints Totales" value="1,248" icon={Monitor} color="#3B82F6" />
-           <StatCard label="Protección Cloud" value="42 Serv." icon={Server} color="#8B5CF6" />
-           <StatCard label="Eventos Block" value="152" icon={Zap} color="#10B981" trend={{ value: 12, isUp: true }} />
+           <StatCard label="Endpoints Totales" value={devices.length.toString()} icon={Monitor} color="#3B82F6" />
+           <StatCard label="Protección Cloud" value={`${devices.filter(d => d.type === 'Server').length} Serv.`} icon={Server} color="#8B5CF6" />
+           <StatCard label="Eventos Block" value={incidents.filter(i => i.status === 'Blocked').length.toString()} icon={Zap} color="#10B981" trend={{ value: 12, isUp: true }} />
            
            <div className="md:col-span-3 bg-[#1A1A1A] p-8 rounded-[3.5rem] border border-white/5 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
               <div className="absolute left-0 top-0 w-full h-full bg-[#7A0C0C]/5 blur-[60px]"></div>
@@ -290,7 +313,7 @@ const Overview: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {MOCK_INCIDENTS.map((inc) => (
+              {incidents.map((inc) => (
                 <tr key={inc.id} className="hover:bg-gray-50/80 transition-all cursor-pointer group">
                   <td className="px-12 py-8 font-mono font-bold text-[#7A0C0C] text-sm">{inc.id}</td>
                   <td className="px-12 py-8">

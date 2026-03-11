@@ -1,21 +1,40 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   AlertTriangle, Search, Filter, Download, MoreVertical, 
   ChevronRight, ArrowUpDown, ShieldAlert, CheckCircle, 
   Clock, Monitor, Server, Camera, HardDrive, FilterX,
   FileText, Trash2, LayoutList, Target
 } from 'lucide-react';
-import { MOCK_INCIDENTS, COLORS } from '../constants';
+import { authService } from '../services/authService';
 import { Incident, Severity } from '../types';
 
 const IncidentList: React.FC = () => {
-  const [incidents, setIncidents] = useState<Incident[]>(MOCK_INCIDENTS);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSeverity, setFilterSeverity] = useState<Severity | 'ALL'>('ALL');
   const [filterStatus, setFilterStatus] = useState<string | 'ALL'>('ALL');
   const [filterType, setFilterType] = useState<string | 'ALL'>('ALL');
   const [sortConfig, setSortConfig] = useState<{ key: keyof Incident, direction: 'asc' | 'desc' } | null>(null);
+
+  useEffect(() => {
+    fetchIncidents();
+  }, []);
+
+  const fetchIncidents = async () => {
+    setIsLoading(true);
+    try {
+      const data = await authService.getIncidents();
+      if (Array.isArray(data)) {
+        setIncidents(data);
+      }
+    } catch (err) {
+      console.error('Error fetching incidents:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Lógica de Filtrado Completa
   const filteredData = useMemo(() => {
